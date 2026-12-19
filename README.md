@@ -1,6 +1,6 @@
 # Veritas AI · FOR07
 
-[Watch the 86-second demo](Veritas-demo.mp4) · [Get the pitch deck](FOR07-Veritas.pptx)
+[Open Veritas AI](https://noler17.github.io/Veritas-Ai/) · [Watch the 86-second demo](Veritas-demo.mp4) · [Get the pitch deck](FOR07-Veritas.pptx)
 
 Veritas helps a reviewer trace impossible event sequences back to the exact fictional statements and test whether a different interpretation resolves the conflict.
 
@@ -9,6 +9,24 @@ Veritas helps a reviewer trace impossible event sequences back to the exact fict
 | One ring creates a loop | Two rings allow an order |
 | --- | --- |
 | ![Bell to Van to Blackout and back to Bell](north-yard.png) | ![Bell 1 to Van to Blackout to Bell 2](second-ring.png) |
+
+## Try the live demo
+
+Open [North Yard](https://noler17.github.io/Veritas-Ai/), select **S3** on the red loop and choose **Test a second ring**. Select **Restore** to return to the original statements. The sample works while the free Render server starts.
+
+For live extraction, choose **Edit & analyze** and then **Analyze with AI**. Check each proposed event pair against its quote before selecting **Include** and **Apply review**.
+
+## Live AI results
+
+In three fictional cases, Adaption Labs correctly ordered all eight statements with explicit sequences. It left the ninth blank because the witness could not recall which event came first.
+
+| Case | Time to suggestions | Result after review |
+| --- | ---: | --- |
+| North Yard | 3.22 s | The bell, van and blackout formed a loop. |
+| Amended North Yard | 2.08 s | Placing the blackout after the bell allowed a valid order. |
+| Platform Seven | 3.17 s | Two statements established an order. The doors and whistle still needed clarification. |
+
+Each time covers one Chrome run from selecting **Analyze with AI** to seeing the review form on GitHub Pages. The sample graph appeared in 0.81 seconds at 390 pixels wide and 0.34 seconds at 1366 pixels wide. These observations cannot predict performance on new cases or during a cold start. We also verified review note downloads for all three cases.
 
 ## Run locally
 
@@ -72,7 +90,6 @@ Opening the static page starts a readiness check without submitting statements. 
 - 16 unit and route tests cover the static build, allowed origin, key isolation, hosted request limits, duplicate support, simulated provider errors, invalid inputs, exclusions and splits.
 - Six synthetic cases with manually supplied pairs produced 3/3 expected conflicts, 0/2 false alerts and 1/1 incomplete coverage flags. The ambiguous source was withheld by the test author. North Yard was excluded from these counts.
 - The independent check enumerated 1,585 directed edge sets on four event labels with one to five distinct arrows. All 20,449 reviewed and simulated timelines agreed with exhaustive ordering checks.
-- Two live Adaption checks with `gemma-4-31b-it` returned all five expected directions. The bus example took 2.11 seconds and the North Yard fixture took 2.45 seconds. The latter reproduced the three-way conflict and allowed a second ring. These are smoke tests. They do not measure accuracy on unseen cases.
 
 ### Optional browser regression test
 

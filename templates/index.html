@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veritas AI · Timeline review · FOR07</title>
+<link rel="icon" href="/static/veritas.svg">
+<link rel="stylesheet" href="/static/app.css">
+<script id="sample" type="application/json">{{ sample|tojson }}</script>
+<script src="/static/graph.js" defer></script>
+<script src="/static/app.js" defer></script>
+<script src="/static/review.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><img src="/static/veritas.svg" width="38" height="38" alt="">Veritas <span>AI</span></div>
+  <div class="tagline">Timeline review</div>
+  <div class="actions">
+    <button id="new"><i data-icon="plus"></i>New case</button>
+    <button id="note" class="primary"><i data-icon="note"></i>Review note</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div id="intro"></div>
+  <div id="comparison"></div>
+  <div class="workspace">
+    <section class="panel graph" aria-labelledby="graphTitle">
+      <div class="sectionHead"><h2 id="graphTitle"><i data-icon="graph"></i>Event graph</h2><span id="status" role="status"></span></div>
+      <div id="canvas" aria-label="Event relationships"></div>
+      <div id="finding"></div>
+    </section>
+    <section class="panel sources" aria-labelledby="sourceTitle">
+      <div class="sectionHead"><h2 id="sourceTitle"><i data-icon="files"></i>Statements</h2>
+      <button class="link" id="edit"><i data-icon="edit"></i>Edit &amp; analyze</button></div>
+      <div id="cards"></div>
+    </section>
+    <section id="scenario"></section>
+  </div>
+  <footer>FOR07 &nbsp; / &nbsp; Fictional data only <span>Findings require human review</span></footer>
+</main>
+<dialog aria-labelledby="dialogTitle"><div id="modal"></div></dialog>
+</body>
+</html>

@@ -1,0 +1,126 @@
+import unittest
+from itertools import combinations
+from timeline import inspect_order
+
+class TimelineTests(unittest.TestCase):
+    def test_collective_conflict(self):
+        pairs = {"S1": ("Bell", "Van"), "S2": ("Van", "Blackout"), "S3": ("Blackout", "Bell")}
+        for subset in combinations(pairs.items(), 2):
+            self.assertFalse(inspect_order(dict(subset))[1])
+        self.assertEqual(set(inspect_order(pairs)[1]), set(pairs.values()))
+        changed = {**pairs, "S3": ("Blackout", "Bell 2")}
+        self.assertEqual(inspect_order(changed)[2], ["Bell", "Van", "Blackout", "Bell 2"])
+        self.assertEqual(pairs["S3"], ("Blackout", "Bell"))
+
+    def test_duplicate_sources_and_reverse(self):
+        pairs = {"S1": ("A", "B"), "S2": ("A", "B"), "S3": ("B", "A")}
+        graph, cycle, _ = inspect_order(pairs)
+        self.assertEqual(graph["A"]["B"]["sources"], ["S1", "S2"])
+        self.assertEqual(len(cycle), 2)
+
+    def test_empty_and_identical(self):
+        self.assertEqual(inspect_order({})[2], [])
+        self.assertRaises(ValueError, inspect_order, {"S1": ("A", " a")})
+
+    def test_scenarios_keep_reviewed_pairs(self):
+        from timeline import analyze
+        pairs = {"S1": ["Bell", "Van"], "S2": ["Van", "Blackout"], "S3": ["Blackout", "Bell"]}
+        result = analyze(pairs)
+        self.assertEqual(result["review"]["path"], ["Bell", "Van", "Blackout", "Bell"])
+        self.assertEqual(result["exclude:S3"]["path"], ["Bell", "Van", "Blackout"])
+        self.assertEqual(result["later:S3"]["path"], ["Bell 1", "Van", "Blackout", "Bell 2"])
+        self.assertEqual(pairs["S3"][1], "Bell")
+from extract import checked_pairs
+
+class ExtractionTests(unittest.TestCase):
+    def test_unknown_duplicate_and_uncertain_rows(self):
+        sources = {"S1": "A before B.", "S2": "I could not tell."}
+        row = dict(source="S1", status="explicit", earlier="A", later="B")
+        unclear = dict(source="S2", status="uncertain", earlier="", later="")
+        self.assertEqual(checked_pairs(sources, [row, unclear]), {"S1": ("A", "B")})
+        for invalid in ([row, row], [dict(row, source="S9")], [dict(row, later="A")]):
+            self.assertRaises(ValueError, checked_pairs, sources, invalid)
+
+import os
+from unittest.mock import patch
+import requests
+from extract import suggest
+
+class OfflineTests(unittest.TestCase):
+    @patch.dict(os.environ, ADAPTION_API_KEY="dummy", ADAPTION_MODEL="dummy")
+    @patch("extract.requests.post", side_effect=requests.Timeout)
+    def test_timeout(self, post):
+        self.assertRaises(requests.Timeout, suggest, {"S1": "A before B", "S2": "B before C"})
+        post.assert_called_once()
+
+    @patch.dict(os.environ, ADAPTION_API_KEY="dummy", ADAPTION_MODEL="dummy")
+    @patch("extract.requests.post")
+    def test_reviewable_suggestions(self, post):
+        import json
+        sources = {"S1": "The doors opened after the train stopped.", "S2": "Unclear."}
+        message = {"content": json.dumps({"claims": [
+            dict(source="S1", status="explicit", earlier="Train", later="Doors")
+        ]})}
+        choice = dict(finish_reason="stop", message=message)
+        post.return_value.json.return_value = {"choices": [choice]}
+        self.assertEqual(suggest(sources), {"S1": ("Train", "Doors")})
+        body = post.call_args.kwargs["json"]
+        self.assertEqual(json.loads(body["messages"][1]["content"]), sources)
+        self.assertFalse(body["store"])
+        choice["finish_reason"] = "length"
+        self.assertRaises(ValueError, suggest, sources)
+
+
+class AppTests(unittest.TestCase):
+    def setUp(self):
+        from app import app
+        self.client = app.test_client()
+
+    @patch("extract.requests.post")
+    def test_local_review_only(self, post):
+        self.assertEqual(self.client.get("/").status_code, 200)
+        result = self.client.post("/review", json={"S1": ["A", "B"], "S2": ["B", "A"]})
+        self.assertTrue(result.json["review"]["conflict"])
+        for data in ({"S6": ["A", "B"]}, {"S1": "AB"}, {"S2": ["a", "A"]}, [], {"S1": [3, "a"]}):
+            self.assertEqual(self.client.post("/review", json=data).status_code, 400)
+        post.assert_not_called()
+
+    @patch.dict(os.environ, ADAPTION_API_KEY="", ADAPTION_MODEL="")
+    @patch("extract.requests.post")
+    def test_invalid_input_and_missing_key(self, post):
+        for data in ({"S1": "A"}, {"S1": "A", "S2": " "}, {"S1": "x"*401, "S2": "B"},
+                     {"S1": "A", "S9": "B"}, {"S1": [], "S2": "B"}):
+            self.assertEqual(self.client.post("/suggest", json=data).status_code, 400)
+        self.assertEqual(self.client.post("/suggest", json={"S1": "A", "S2": "B"}).status_code, 503)
+        post.assert_not_called()
+
+
+class SyntheticTrials(unittest.TestCase):
+    def test_six_reviewed_cases(self):
+        from timeline import analyze
+        cases = [
+            ([("Whistle", "Jump"), ("Jump", "Whistle")], 2, True),
+            ([("Chime", "Lift"), ("Lift", "Arrival"), ("Arrival", "Chime")], 3, True),
+            ([("Rain", "Hail"), ("Hail", "Wind"), ("Wind", "Snow"), ("Snow", "Rain")], 4, True),
+            ([("Knock", "Door"), ("Door", "Call"), ("Knock", "Call")], 3, False),
+            ([("Start", "Finish"), ("Start", "Finish"), ("Lunch", "Dinner")], 3, False),
+            ([("Signal", "Launch")], 2, False),
+        ]
+        for i, (pairs, total, conflict) in enumerate(cases):
+            with self.subTest(trial=i+1):
+                review = analyze({f"S{j+1}": pair for j, pair in enumerate(pairs)})["review"]
+                self.assertEqual(review["conflict"], conflict)
+                self.assertEqual(len(review["pairs"]) < total, i == 5)
+                if i == 4:
+                    self.assertEqual(review["edges"][0]["ids"], ["S1", "S2"])
+
+    @patch.dict(os.environ, ADAPTION_API_KEY="dummy", ADAPTION_MODEL="dummy")
+    @patch("extract.requests.post", side_effect=requests.Timeout)
+    def test_timeout_allows_manual_review(self, post):
+        from app import app
+        client = app.test_client()
+        response = client.post("/suggest", json={"S1": "A before B", "S2": "B before C"})
+        self.assertEqual(response.status_code, 502)
+        self.assertNotIn("dummy", response.text)
+        self.assertEqual(client.post("/review", json={"S1": ["A", "B"]}).json["review"]["path"], ["A", "B"])
+        post.assert_called_once()

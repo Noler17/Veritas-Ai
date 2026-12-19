@@ -1,0 +1,7 @@
+Veritas AI / North Yard
+The ElevenLabs Liam narration was supplied by the project owner. Usage and distribution depend on the account terms under which the recording was generated (https://elevenlabs.io/terms-of-use). The raw recording is excluded.
+The Veritas case, mark and interface are project materials. The score and interface animation were created for this film. The production used Lemo-Opuscar’s Dark Tech Keynote style guide (https://github.com/lemomo-ai/lemo-opuscar).
+Inter and JetBrains Mono are distributed under SIL OFL 1.1. See Inter-OFL.txt and JetBrainsMono-OFL.txt. Sources https://github.com/google/fonts/tree/main/ofl/inter and https://github.com/google/fonts/tree/main/ofl/jetbrainsmono
+The HTML slides embed Newsreader and Manrope with their SIL OFL 1.1 licenses from https://github.com/google/fonts/tree/main/ofl/newsreader and https://github.com/google/fonts/tree/main/ofl/manrope.
+
+To rebuild from north-yard, use bash build.sh /path/to/original.mp3 with Node, @napi-rs/canvas, Python, NumPy and FFmpeg installed. The result is north-yard.mp4. The published version is ../Veritas-demo.mp4.

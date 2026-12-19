@@ -1,0 +1,119 @@
+1
+00:00:00,000 --> 00:00:03,380
+Imagine three witnesses describing the same incident.
+
+2
+00:00:03,380 --> 00:00:05,860
+Each statement sounds perfectly reasonable,
+
+3
+00:00:05,860 --> 00:00:07,910
+but can all three be true?
+
+4
+00:00:07,910 --> 00:00:11,250
+Meet Veritas AI, an intelligent timeline review assistant
+
+5
+00:00:11,250 --> 00:00:13,850
+that helps investigators uncover hidden inconsistencies
+
+6
+00:00:13,850 --> 00:00:15,990
+in witness statements.
+
+7
+00:00:15,990 --> 00:00:19,590
+Here, the gate attendant heard the bell before the van left.
+
+8
+00:00:19,590 --> 00:00:22,680
+The driver saw the van leave before the lights went out.
+
+9
+00:00:22,680 --> 00:00:25,470
+And the loader heard the bell after the blackout.
+
+10
+00:00:25,470 --> 00:00:27,910
+Individually, these statements make sense.
+
+11
+00:00:27,910 --> 00:00:30,980
+Together, they create an impossible timeline.
+
+12
+00:00:30,980 --> 00:00:33,910
+The bell would have to ring before itself.
+
+13
+00:00:33,910 --> 00:00:36,830
+But what if the witnesses heard two different rings?
+
+14
+00:00:36,830 --> 00:00:40,240
+With a single click, Veritas tests that possibility.
+
+15
+00:00:40,240 --> 00:00:44,210
+Suddenly, all three statements fit into a consistent sequence.
+
+16
+00:00:44,210 --> 00:00:47,550
+Every connection remains traceable to its original source,
+
+17
+00:00:47,550 --> 00:00:49,440
+allowing investigators to explore alternatives
+
+18
+00:00:49,440 --> 00:00:51,420
+without changing the evidence.
+
+19
+00:00:51,420 --> 00:00:54,100
+Powered by Adaption Labs, Veritas can extract
+
+20
+00:00:54,100 --> 00:00:56,230
+event relationships from natural language,
+
+21
+00:00:56,230 --> 00:00:58,430
+while keeping reviewers in control.
+
+22
+00:00:58,430 --> 00:01:01,350
+Even changing a single word, from before to after,
+
+23
+00:01:01,350 --> 00:01:04,160
+can completely transform the timeline.
+
+24
+00:01:04,160 --> 00:01:06,450
+Investigators can compare interpretations,
+
+25
+00:01:06,450 --> 00:01:09,100
+document their findings, and download a review note
+
+26
+00:01:09,100 --> 00:01:10,720
+for further investigation.
+
+27
+00:01:10,720 --> 00:01:13,800
+Veritas AI doesn't decide who's telling the truth.
+
+28
+00:01:13,800 --> 00:01:17,130
+It helps investigators discover the right questions to ask.
+
+29
+00:01:17,130 --> 00:01:20,560
+Because sometimes, the most important question is simply…
+
+30
+00:01:20,560 --> 00:01:22,100
+Did the bell ring twice?

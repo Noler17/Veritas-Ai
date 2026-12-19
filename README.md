@@ -1,6 +1,8 @@
 # Veritas AI · FOR07
 
-[Open Veritas AI](https://noler17.github.io/Veritas-Ai/) · [Watch the 86-second demo](Veritas-demo.mp4) · [Get the pitch deck](FOR07-Veritas.pptx)
+[Open Veritas AI](https://noler17.github.io/Veritas-Ai/) · [Watch the 83-second film](https://noler17.github.io/Veritas-Ai/Veritas-demo.mp4) · [Present the slides](https://noler17.github.io/Veritas-Ai/Veritas-pitch.html) · [Download PowerPoint](FOR07-Veritas.pptx)
+
+The narrated film illustrates the North Yard case with an animated version of the interface. [English subtitles](north-yard/subtitles_en.srt) and [credits](north-yard/CREDITS) are available. The browser deck works offline after download. Use the arrow keys, Space or a swipe to advance. Press E to edit and Ctrl+S to save a copy.
 
 Veritas helps a reviewer trace impossible event sequences back to the exact fictional statements and test whether a different interpretation resolves the conflict.
 
@@ -76,7 +78,7 @@ To enable public extraction, set `ADAPTION_API_KEY` privately in the service env
 
 ### Free static demo
 
-Run `python build_site.py` and publish only the six files in `_site/` to GitHub Pages at `https://noler17.github.io/Veritas-Ai/`. Deploy this Flask revision on Render first. The hosted API allows that Pages origin for readiness, review and extraction. Local Flask remains same-origin only.
+Run `python build_site.py` to create the app in `_site/`. The Pages workflow adds the pitch, film and subtitles before publishing to `https://noler17.github.io/Veritas-Ai/`. Deploy this Flask revision on Render first. The hosted API allows that Pages origin for readiness, review and extraction. Local Flask remains same-origin only.
 
 Opening the static page starts a readiness check without submitting statements. The sample, source inspection, scenarios and note export work while the server starts. Custom analysis requires Render. Retry a failed connection from the status message. AI calls never retry automatically.
 

@@ -1,0 +1,30 @@
+0 Imagine three witnesses describing the same incident.
+3.38 Each statement sounds perfectly reasonable,
+5.86 but can all three be true?
+7.91 Meet Veritas AI, an intelligent timeline review assistant
+11.25 that helps investigators uncover hidden inconsistencies
+13.85 in witness statements.
+15.99 Here, the gate attendant heard the bell before the van left.
+19.59 The driver saw the van leave before the lights went out.
+22.68 And the loader heard the bell after the blackout.
+25.47 Individually, these statements make sense.
+27.91 Together, they create an impossible timeline.
+30.98 The bell would have to ring before itself.
+33.91 But what if the witnesses heard two different rings?
+36.83 With a single click, Veritas tests that possibility.
+40.24 Suddenly, all three statements fit into a consistent sequence.
+44.21 Every connection remains traceable to its original source,
+47.55 allowing investigators to explore alternatives
+49.44 without changing the evidence.
+51.42 Powered by Adaption Labs, Veritas can extract
+54.1 event relationships from natural language,
+56.23 while keeping reviewers in control.
+58.43 Even changing a single word, from before to after,
+61.35 can completely transform the timeline.
+64.16 Investigators can compare interpretations,
+66.45 document their findings, and download a review note
+69.1 for further investigation.
+70.72 Veritas AI doesn't decide who's telling the truth.
+73.8 It helps investigators discover the right questions to ask.
+77.13 Because sometimes, the most important question is simply…
+80.56 Did the bell ring twice?

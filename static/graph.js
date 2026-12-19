@@ -41,8 +41,8 @@ function node(name, demo) {
 
 function badge(edge) {
     const label = `${edge.ids.join(", ")} · ${edge.start} before ${edge.end}`;
-    return `<button class="edge ${edge.conflict ? "red" : ""}" data-ids="${edge.ids.join(" ")}"
-        title="${esc(label)}" aria-label="Inspect ${esc(label)}">${edge.ids.join(" · ")}</button>`;
+    return `<button class="edge ${edge.conflict ? "red" : ""} ${edge.ids.length > 1 ? "multi" : ""}" data-ids="${edge.ids.join(" ")}"
+        title="${esc(label)}" aria-label="Inspect ${esc(label)}">${edge.ids.join(" ")}</button>`;
 }
 
 function drawGraph(result, demo) {
@@ -61,17 +61,19 @@ function drawGraph(result, demo) {
     }
     const width = canvas.clientWidth, height = canvas.clientHeight;
     const narrow = width < 560;
-    const w = narrow ? Math.min(146,width*.355) : Math.min(206,width*.32);
+    const w = narrow ? Math.min(146,width*.355,(width-94)/2) : Math.min(206,width*.32);
     const h = narrow ? 88 : 80;
     const mid = width/2, half = height/2;
-    const x = Math.max(w/2+10,width*.208), y = height*.246;
+    const x = Math.max(w/2+10,width*.208);
+    // Keep a full arrowhead visible above and below the vertical source labels.
+    const y = names.length === 4 ? Math.min(height*.246,(height-h-86)/2) : height*.246;
     const right = width-x, bottom = height-y;
     const triangle = names.length === 3;
     let points;
     if (triangle) points = [[mid,y],[right,bottom],[x,bottom]];
     else if (names.length === 4) points = [[x,y],[right,y],[right,bottom],[x,bottom]];
     else points = [[x,half],[right,half]];
-    canvas.innerHTML = `<div class="drawing" style="--w:${w}px;--h:${h}px">
+    canvas.innerHTML = `<div class="drawing ${names.length === 4 ? "four" : ""}" style="--w:${w}px;--h:${h}px">
         <svg class="lines" width="100%" height="100%" aria-hidden="true"></svg>
         ${points.map(([a,b],i) => `<div class="position" style="left:${a}px;top:${b}px">${node(names[i],demo)}</div>`).join("")}</div>`;
     const svg = canvas.querySelector(".lines");

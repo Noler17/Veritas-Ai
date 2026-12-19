@@ -40,6 +40,7 @@ h2 .icon{color:var(--green);width:21px;height:21px}
 #status.amber,.partial,.error{color:#85490d;background:#fff1da}
 #canvas{min-height:clamp(300px,38vh,440px);flex:auto;position:relative;display:grid;align-content:center;gap:14px;background:radial-gradient(#ced9d3 .95px,transparent 1px) center / 17px 17px,#fafbf8;container-type:inline-size}
 .drawing{position:absolute;inset:0}
+#canvas:has(.four){min-height:max(298px,38vh)}
 .position{position:absolute;transform:translate(-50%,-50%)}
 .node,.tile{display:flex;align-items:center;justify-content:center}
 .node{gap:13px;padding:10px 14px;width:var(--w);height:var(--h);border:1px solid #ced8d2;background:white;box-shadow:0 5px 14px #153e3010,0 2px 4px #174f3b0a;border-radius:14px;line-height:1.2}
@@ -128,6 +129,7 @@ fieldset:disabled{opacity:.65}
  .node .tile{width:36px;height:36px}
  .node small{display:none}
  .edge{font-size:13px;padding:4px 7px}
+ .drawing .multi{white-space:normal;width:34px;line-height:1.25}
  .relation{gap:5px;margin-inline:6px}
 }
 @media(max-width:1100px){
@@ -146,16 +148,16 @@ fieldset:disabled{opacity:.65}
  .tools{grid-area:auto;margin:0;grid-column:1/-1}
  #intro{grid-template-columns:1fr}
  .meta{margin-bottom:6px}
- #canvas{min-height:330px}
+ #canvas{min-height:300px}
 }
 @media(max-width:620px){
  .wrap{width:93%}
- .brand{font-size:24px;gap:3px}
+ .brand{font-size:24px;gap:3px;white-space:nowrap}
  .brand img{width:29px;height:29px;margin-right:2px}
  .actions{gap:6px}
  .bar{height:64px;gap:4px}
  button,.button{padding:0 11px;font-size:13px}
- .actions button{padding:0 9px;gap:4px}
+ .actions button{padding:0 9px;gap:4px;white-space:nowrap}
  .actions .icon{display:none}
  #scenario,.compare,footer{flex-wrap:wrap;gap:10px}
  #scenario .tile{display:none}
@@ -163,13 +165,28 @@ fieldset:disabled{opacity:.65}
  .sectionHead{padding:8px 13px;min-height:58px;gap:6px;flex-wrap:wrap}
  h2{font-size:17px;gap:7px}
  #status,.mode{font-size:12px;padding:5px 8px}
- #intro{margin:18px 0}
+ #intro{margin:12px 0;gap:4px}
+ #canvas{min-height:clamp(242px,31svh,290px)}
+ #finding,#scenario{padding:12px 14px}
+ #finding p,#scenario p{font-size:14px;line-height:1.4}
+ #scenario{gap:6px}
+ .workspace{gap:10px}
  .path{font-size:16px;word-spacing:0}
  #modal{padding:18px}
  .meta,footer{font-size:13px}
  .fields{gap:6px}
  .case h1{font-size:34px}
  footer{justify-content:center}
+}
+@media(max-width:359px){
+ .brand{font-size:20px}
+ .brand img{width:22px;height:22px}
+ .actions button{font-size:12px;padding:0 6px}
+ .case h1{font-size:30px}
+ .case{gap:6px}
+ .mode{padding-inline:5px}
+ .tools{gap:5px}
+ .tools button{padding-inline:7px}
 }
 @media(prefers-reduced-motion:no-preference){
  .drawing,.relation,dialog[open]{animation:enter .22s ease-out}

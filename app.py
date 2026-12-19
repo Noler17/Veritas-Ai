@@ -1,9 +1,12 @@
 import os
+from collections import deque
+from threading import Lock
+from time import monotonic
 
 import requests
 from flask import Flask, abort, render_template, request
 
-from extract import suggest
+from extract import configuration, suggest
 from timeline import analyze
 
 SOURCES = {
@@ -16,7 +19,12 @@ SAMPLE = {"S1": ("Bell", "Van"), "S2": ("Van", "Blackout"), "S3": ("Blackout", "
 
 
 app = Flask(__name__)
-app.config.update(MAX_CONTENT_LENGTH=32768, TRUSTED_HOSTS=["localhost", "127.0.0.1"])
+hosts = ["localhost", "127.0.0.1"]
+if os.getenv("RENDER_EXTERNAL_HOSTNAME"):
+    hosts.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+app.config.update(MAX_CONTENT_LENGTH=32768, TRUSTED_HOSTS=hosts)
+calls = deque()
+budget_lock = Lock()
 IDS = {f"S{i}" for i in range(1, 6)}
 
 
@@ -50,10 +58,27 @@ def suggestions():
             or set(sources) != {f"S{i+1}" for i in range(len(sources))}
             or any(not isinstance(s, str) or not s.strip() or len(s) > 400 for s in sources.values())):
         abort(400)
-    if not all(os.getenv(key) for key in ("ADAPTION_API_KEY", "ADAPTION_MODEL")):
+    config = configuration()
+    if not all(config):
         return {"error": "Adaption is not configured here."}, 503
+    # shortcut: single-worker demo budget, use shared storage before scaling out.
+    if os.getenv("RENDER"):
+        with budget_lock:
+            now = monotonic()
+            while calls and now - calls[0] >= 3600:
+                calls.popleft()
+            if len(calls) >= 12:
+                return {"error": "The hourly AI demo limit has been reached."}, 429
+            calls.append(now)
     try:
-        return {"pairs": suggest(sources)}
+        return {"pairs": suggest(sources, config)}
+    except requests.HTTPError as error:
+        code = error.response.status_code if error.response is not None else None
+        message = {401: "Adaption rejected the API key.", 403: "Adaption denied access to this model.",
+                   429: "Adaption's request limit has been reached."}
+        return {"error": message.get(code, "Adaption rejected the request. Check the model ID.")}, 502
+    except requests.Timeout:
+        return {"error": "Adaption timed out."}, 502
     except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError):
         return {"error": "Adaption could not return valid suggestions."}, 502
 

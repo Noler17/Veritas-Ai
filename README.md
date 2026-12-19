@@ -41,17 +41,20 @@ A tab holds one case in memory. Applying an amendment replaces the previous draf
 
 ## Optional Adaption Labs extraction
 
-The initial case contains pre-reviewed pairs and makes no AI calls. For live suggestions, use a private PowerShell 7 session with an [Adaption account](https://adaptionlabs.ai/app). Set the environment before starting the server. Choose a direct model supporting structured output from your account’s list.
+The initial case contains pre-reviewed pairs and makes no AI calls.
 
-```powershell
-$env:ADAPTION_API_KEY = Read-Host 'Adaption key' -MaskInput
-$models = Invoke-RestMethod 'https://api.prod.adaptionlabs.ai/api/v1/models' -Headers @{Authorization = "Bearer $env:ADAPTION_API_KEY"}
-$models.data.id
-$env:ADAPTION_MODEL = Read-Host 'Model ID'
-.venv\Scripts\python app.py
-```
+1. Sign in to [Adaption API keys](https://adaptionlabs.ai/app/settings?tab=api_keys), create a key and copy it once.
+2. If there is no `.env` beside `app.py`, copy `.env.example` to `.env`. Paste the key after `ADAPTION_API_KEY=` in `.env` only. Keep that private file off GitHub. You can also use server environment variables, which take precedence.
+3. Use a supported [model ID](https://docs.adaptionlabs.ai/inference-stacks/models/) for your account. The example uses `gemma-4-31b-it`.
+4. Open **Edit & analyze → Analyze with AI**. Check the returned pairs before approving any rows.
 
 Only **Analyze with AI** sends the numbered statements to [Adaption Chat Completions](https://docs.adaptionlabs.ai/api/resources/chat/subresources/completions/methods/create). The server requests structured JSON with `store: false`. Pydantic validates the result. Missing or uncertain claims require clarification. If the provider is unavailable, the draft remains editable. The model can reverse an arrow or merge different events. Check every row.
+
+## Host on Render
+
+Use the [Render Blueprint](https://render.com/deploy?repo=https://github.com/Noler17/Veritas-Ai) with this revision of `render.yaml`. It creates a free web service with one Gunicorn worker. The sample, manual review and note export work without secrets. Automatic deployments are off.
+
+To enable public extraction, set `ADAPTION_API_KEY` privately in the service environment. Use a separate limited demo key. Anyone with the URL can consume requests. The app allows 12 attempts per rolling hour across all visitors on that worker. Restarts reset the counter, so set a provider spending limit where available. The host never reads the local file.
 
 ## Reproduce the checks
 
@@ -60,9 +63,21 @@ Only **Analyze with AI** sends the numbered statements to [Adaption Chat Complet
 .venv\Scripts\python -m unittest discover -s tests -p check_orders.py
 ```
 
-- 11 unit and route tests passed, including duplicate support, simulated provider errors, invalid inputs, exclusions and splits.
+- 14 unit and route tests passed, including key isolation, hosted request limits, duplicate support, simulated provider errors, invalid inputs, exclusions and splits.
 - Six synthetic cases with manually supplied pairs produced 3/3 expected conflicts, 0/2 false alerts and 1/1 incomplete coverage flags. The ambiguous source was withheld by the test author. North Yard was excluded from these counts.
 - The independent check enumerated 1,585 directed edge sets on four event labels with one to five distinct arrows. All 20,449 reviewed and simulated timelines agreed with exhaustive ordering checks.
-- Live extraction was unmeasured. No model ID or API key was available in this build session. Mocked responses exercise the client and cannot establish extraction accuracy.
+- Two live Adaption checks with `gemma-4-31b-it` returned all five expected directions. The bus example took 2.11 seconds and the North Yard fixture took 2.45 seconds. The latter reproduced the three-way conflict and allowed a second ring. These are smoke tests. They do not measure accuracy on unseen cases.
+
+### Optional browser regression test
+
+With the app running, use Node.js and Playwright in a second PowerShell window. The example uses port 5070. Substitute the port printed by the launcher and list only installed browsers. The app itself runs without Node.js.
+
+```powershell
+npm install --prefix "$env:TEMP\veritas-tests" playwright@1.62.1
+$env:NODE_PATH = "$env:TEMP\veritas-tests\node_modules"
+node tests/check_browser.cjs 5070 chrome msedge
+```
+
+The test opens isolated browser profiles at widths of 320, 390, 768 and 1366 pixels. It checks the graph, split and restore, note download, partial review and manual entry. It intercepts extraction requests locally and checks that pressing Enter in the case name keeps statements on the device.
 
 Flask serves the interface and processes approved pairs locally. NetworkX retains every supporting ID per edge, finds one cycle or returns one valid topological order. Disconnected events may have several valid orders. The display uses individual linked pairs for branching or longer graphs. One temporary change can be active at a time.

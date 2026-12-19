@@ -47,11 +47,12 @@ function draft(isNew, pending) {
               "<p>Edits create a draft. You can restore the original case.</p>"}
             <p class="hint">Use fictional data only. Write one event order per statement, such as “The train stopped before the doors opened.”</p>
             ${statements}
-            <p class="hint">Analyze sends these statements to Adaption Labs. Manual review stays on this device.</p>
+            <p class="hint">Analyze sends these statements to Adaption Labs. Manual review sends only approved event names and IDs to the Veritas server.</p>
             <div class="error" role="alert"></div>
             <div class="buttons">
-              <button type="submit" id="analyze" class="primary">${icon("spark")}Analyze with AI</button>
+              <!-- Implicit submission from the case name must stay local. -->
               <button type="submit" id="manual">Review manually</button>
+              <button type="submit" id="analyze" class="primary">${icon("spark")}Analyze with AI</button>
             </div>
           </fieldset>
         </form>`);
@@ -86,14 +87,14 @@ function draft(isNew, pending) {
             review(draftCase, result.pairs, isNew);
         } else {
             // A changed sentence must never inherit an earlier interpretation.
-            const retained = isNew ? {} : Object.fromEntries(entries(current.results.review.pairs)
+            const retained = isNew ? {} : Object.fromEntries(entries(current.drafts || current.results.review.pairs)
                 .filter(([id]) => sources[id] === current.sources[id]));
             review(draftCase, retained, isNew);
         }
     };
 }
 
-function review(item, proposals = item.results.review.pairs, isNew = false) {
+function review(item, proposals = item.drafts || item.results.review.pairs, isNew = false) {
     const names = [...new Set(Object.values(proposals).flat())];
     const rows = entries(item.sources).map(([id, text]) => {
         const [first, last] = proposals[id] || ["", ""];
@@ -124,11 +125,12 @@ function review(item, proposals = item.results.review.pairs, isNew = false) {
     form.onsubmit = async event => {
         event.preventDefault();
         const pairs = {};
+        const drafts = {};
         const known = new Map();
         for (const id of Object.keys(item.sources)) {
+            drafts[id] = ["first","last"].map(part => $("#" + part + "-" + id).value.trim());
             if (!$("#include-"+id).checked) continue;
-            const pair = ["first","last"].map(part => {
-                const value = $("#" + part + "-" + id).value.trim();
+            const pair = drafts[id].map(value => {
                 const key = value.toLowerCase();
                 if (!known.has(key)) known.set(key, value);
                 return known.get(key);
@@ -137,9 +139,10 @@ function review(item, proposals = item.results.review.pairs, isNew = false) {
                 form.querySelector(".error").textContent = id + " needs two distinct event names.";
                 return;
             }
-            pairs[id] = pair;
+            pairs[id] = drafts[id] = pair;
         }
         if (item === current && same(pairs, current.results.review.pairs)) {
+            current.drafts = drafts;
             switchTo(current);
             return;
         }
@@ -147,7 +150,7 @@ function review(item, proposals = item.results.review.pairs, isNew = false) {
         if (!results) return;
         const {sources, name, demo} = item;
         const mode = item.mode === "Reviewed sample" ? "Manual review" : item.mode;
-        const updated = {name, sources, demo, mode, results};
+        const updated = {name, sources, demo, mode, results, drafts};
         if (isNew) base = updated;
         switchTo(updated);
     };

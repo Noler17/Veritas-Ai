@@ -124,3 +124,48 @@ class SyntheticTrials(unittest.TestCase):
         self.assertNotIn("dummy", response.text)
         self.assertEqual(client.post("/review", json={"S1": ["A", "B"]}).json["review"]["path"], ["A", "B"])
         post.assert_called_once()
+
+class DeploymentTests(unittest.TestCase):
+    @patch.dict(os.environ, {}, clear=True)
+    @patch("extract.requests.post")
+    def test_local_key_stays_on_server(self, post):
+        from app import app
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / ".env"
+            path.write_text("ADAPTION_API_KEY=local-dummy\nADAPTION_MODEL=fixture\n")
+            with patch("extract.ENV_FILE", path):
+                client = app.test_client()
+                self.assertNotIn("local-dummy", client.get("/").text)
+                post.assert_not_called()
+                post.return_value.json.return_value = {"choices": [{
+                    "finish_reason": "stop", "message": {"content": '{"claims":[]}'}
+                }]}
+                response = client.post("/suggest", json={"S1":"A before B", "S2":"C after B"})
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn("local-dummy", response.text)
+                self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer local-dummy")
+                self.assertEqual(post.call_args.kwargs["json"]["model"], "fixture")
+
+    @patch.dict(os.environ, {"RENDER":"true"}, clear=True)
+    @patch("extract.requests.post")
+    def test_hosted_never_reads_local_key(self, post):
+        from app import app
+        with patch("extract.dotenv_values") as read:
+            self.assertEqual(app.test_client().post("/suggest", json={"S1":"A","S2":"B"}).status_code, 503)
+            read.assert_not_called()
+            post.assert_not_called()
+
+    @patch.dict(os.environ, RENDER="true", ADAPTION_API_KEY="dummy", ADAPTION_MODEL="fixture")
+    @patch("extract.requests.post", side_effect=requests.Timeout)
+    def test_public_budget(self, post):
+        import app
+        from collections import deque
+        with patch.object(app, "calls", deque()):
+            client = app.app.test_client()
+            for _ in range(12):
+                self.assertEqual(client.post("/suggest", json={"S1":"A","S2":"B"}).status_code, 502)
+            self.assertEqual(client.post("/suggest", json={"S1":"A","S2":"B"}).status_code, 429)
+            self.assertEqual(post.call_count, 12)
+            self.assertEqual(client.post("/review", json={"S1":["A","B"]}).status_code, 200)

@@ -76,6 +76,34 @@ class AppTests(unittest.TestCase):
         from app import app
         self.client = app.test_client()
 
+    def test_pages_build(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from build_site import build
+        from app import SOURCES
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            build(root)
+            html = (root / "index.html").read_text(encoding="utf-8")
+            self.assertIn('data-api="https://veritas-ai-for07.onrender.com"', html)
+            self.assertIn("Bell → Van → Blackout → Bell", html)
+            for text in SOURCES.values():
+                self.assertIn(text, html.split("<body>")[1])
+            self.assertEqual(len(list(root.rglob("*.*"))), 6)
+
+    def test_pages_origin(self):
+        from app import PAGES
+        origin = {"Origin": PAGES}
+        key = "Access-Control-Allow-Origin"
+        with patch.dict("os.environ", {"RENDER":"true"}):
+            self.assertTrue(self.client.get("/ready", headers=origin).json["ready"])
+            for route in ("/review", "/suggest"):
+                self.assertEqual(self.client.options(route, headers=origin).headers[key], PAGES)
+                self.assertNotIn(key, self.client.options(route, headers={"Origin":PAGES+".example.org"}).headers)
+            self.assertEqual(self.client.post("/review", json={}, headers=origin).headers[key], PAGES)
+        with patch.dict("os.environ", {"RENDER":""}):
+            self.assertNotIn(key, self.client.options("/suggest", headers=origin).headers)
+
     @patch("extract.requests.post")
     def test_local_review_only(self, post):
         self.assertEqual(self.client.get("/").status_code, 200)

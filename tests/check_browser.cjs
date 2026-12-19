@@ -48,6 +48,7 @@ async function check(browser, width, height) {
     const memo = require("node:fs").readFileSync(await (await download).path(), "utf8");
     assert.ok(memo.includes(loop) && memo.includes("Follow up") && memo.includes("S3"));
     await press("#save-note");
+    assert.match(await find("#saved").innerText(), /Note saved/);
     await press('.tools [data-act="review"]');
     await press("#include-S3");
     await press("#apply");
@@ -59,8 +60,16 @@ async function check(browser, width, height) {
     await press("#comparison button");
     await path(loop);
 
+    page.once("dialog", prompt => prompt.dismiss());
+    await press("#new");
+    assert.equal(await find("dialog").isVisible(), false);
+    page.once("dialog", prompt => prompt.accept());
     await press("#new");
     await find("#name").fill("Depot");
+    await find("#quote-S1").fill("  ");
+    await find("#quote-S2").fill("  ");
+    await press("#analyze");
+    assert.match(await find(".error").innerText(), /statement/);
     await find("#quote-S1").fill("Rain fell before dawn.");
     await find("#quote-S2").fill("The wind stopped after dawn.");
     await find("#name").press("Enter");
@@ -69,6 +78,7 @@ async function check(browser, width, height) {
     await press("#back");
     await press("#analyze");
     await find(".error:not(:empty)").waitFor();
+    assert.match(await find("#analyze").innerText(), /Retry/);
     assert.equal(requests, 1);
     await press("#manual");
     assert.match(await find("dialog q").first().innerText(), /Rain fell before dawn/);

@@ -2,8 +2,23 @@
 const sample = JSON.parse($("#sample").textContent);
 const roles = {S1:"Gate attendant", S2:"Driver", S3:"Loader"};
 const original = {...sample, name:"North Yard", demo:true, mode:"Reviewed sample"};
-let base = original, current = base, scenario = "review";
+let base = {...original}, current = base, scenario = "review";
 const dialog = $("dialog");
+let editing = false;
+const hasWork = () => !current.demo || current !== base || current.decision || base.decision || base.drafts;
+dialog.addEventListener("input", () => { editing = true; });
+function discardEdits() {
+    return !editing || window.confirm("Discard your unsaved changes?");
+}
+dialog.addEventListener("cancel", event => {
+    if (!discardEdits()) event.preventDefault();
+});
+window.addEventListener("beforeunload", event => {
+    if (hasWork() || (dialog.open && editing)) {
+        event.preventDefault();
+        event.returnValue = true;
+    }
+});
 const entries = Object.entries;
 const pathText = r => r.path.join(" → ") || "No approved pairs";
 const state = r => r.conflict ? "Order conflict" : r.path.length ? "One possible order" : "Needs clarification";
@@ -32,6 +47,7 @@ function explanation() {
 }
 
 function render() {
+    $("#saved").textContent = "";
     const result = active(), sim = scenario !== "review";
     const rows = entries(current.sources), count = entries(result.pairs).length;
     const partial = count < rows.length;
@@ -70,6 +86,7 @@ function render() {
 }
 
 function show(title, body) {
+    editing = false;
     $("#modal").innerHTML = `<div class="dialogHead"><h2 id="dialogTitle" tabindex="-1">${esc(title)}</h2>
         <button class="close" aria-label="Close" data-act="close">${icon("close")}</button></div>${body}`;
     if (!dialog.open) dialog.showModal();
@@ -109,10 +126,10 @@ document.addEventListener("click", event => {
     const {act,ids,scenario:test} = button.dataset;
     if (ids) inspect(ids.split(" "));
     if (test) switchTo(current,test);
-    if (act==="close") dialog.close();
+    if (act==="close" && discardEdits()) dialog.close();
     if (act==="review") review(current);
     if (act==="edit" || button.id==="edit") draft(false);
-    if (button.id==="new") draft(true);
+    if (button.id==="new" && (!hasWork() || window.confirm("Applying a new case replaces this review and its notes. Continue?"))) draft(true);
     if (button.id==="note") note();
     if (act==="scenarios") show("What if?", entries(active().pairs).map(([id,pair]) =>
         `<div class="row">${label(id)}<p>${pairText(pair)}</p>${choices(id)}</div>`).join(""));

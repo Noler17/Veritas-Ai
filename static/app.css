@@ -104,6 +104,7 @@ textarea{resize:vertical}
 input[type=checkbox]{margin:0 6px 0 0;width:18px;height:18px;accent-color:var(--green)}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .hint{margin:12px 0 16px;color:var(--muted);font-size:15px}
+#connection:not([hidden]),#saved:not(:empty){background:#e3eee6;color:var(--green);padding:12px 16px;border-radius:10px;margin-bottom:14px;font-size:15px}
 #memo{font:14px/1.5 var(--mono);background:#f7faf8}
 fieldset{border:0;padding:0;margin:0;min-width:0}
 fieldset:disabled{opacity:.65}

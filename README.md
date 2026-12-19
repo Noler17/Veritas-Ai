@@ -56,6 +56,12 @@ Use the [Render Blueprint](https://render.com/deploy?repo=https://github.com/Nol
 
 To enable public extraction, set `ADAPTION_API_KEY` privately in the service environment. Use a separate limited demo key. Anyone with the URL can consume requests. The app allows 12 attempts per rolling hour across all visitors on that worker. Restarts reset the counter, so set a provider spending limit where available. The host never reads the local file.
 
+### Free static demo
+
+Run `python build_site.py` and publish only the six files in `_site/` to GitHub Pages at `https://noler17.github.io/Veritas-Ai/`. Deploy this Flask revision on Render first. The hosted API allows that Pages origin for readiness, review and extraction. Local Flask remains same-origin only.
+
+Opening the static page starts a readiness check without submitting statements. The sample, source inspection, scenarios and note export work while the server starts. Custom analysis requires Render. Retry a failed connection from the status message. AI calls never retry automatically.
+
 ## Reproduce the checks
 
 ```powershell
@@ -63,7 +69,7 @@ To enable public extraction, set `ADAPTION_API_KEY` privately in the service env
 .venv\Scripts\python -m unittest discover -s tests -p check_orders.py
 ```
 
-- 14 unit and route tests passed, including key isolation, hosted request limits, duplicate support, simulated provider errors, invalid inputs, exclusions and splits.
+- 16 unit and route tests cover the static build, allowed origin, key isolation, hosted request limits, duplicate support, simulated provider errors, invalid inputs, exclusions and splits.
 - Six synthetic cases with manually supplied pairs produced 3/3 expected conflicts, 0/2 false alerts and 1/1 incomplete coverage flags. The ambiguous source was withheld by the test author. North Yard was excluded from these counts.
 - The independent check enumerated 1,585 directed edge sets on four event labels with one to five distinct arrows. All 20,449 reviewed and simulated timelines agreed with exhaustive ordering checks.
 - Two live Adaption checks with `gemma-4-31b-it` returned all five expected directions. The bus example took 2.11 seconds and the North Yard fixture took 2.45 seconds. The latter reproduced the three-way conflict and allowed a second ring. These are smoke tests. They do not measure accuracy on unseen cases.
@@ -76,6 +82,8 @@ With the app running, use Node.js and Playwright in a second PowerShell window. 
 npm install --prefix "$env:TEMP\veritas-tests" playwright@1.62.1
 $env:NODE_PATH = "$env:TEMP\veritas-tests\node_modules"
 node tests/check_browser.cjs 5070 chrome msedge
+python build_site.py
+node tests/check_pages.cjs
 ```
 
 The test opens isolated browser profiles at widths of 320, 390, 768 and 1366 pixels. It checks the graph, split and restore, note download, partial review and manual entry. It intercepts extraction requests locally and checks that pressing Enter in the case name keeps statements on the device.

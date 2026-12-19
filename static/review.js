@@ -1,27 +1,80 @@
 "use strict";
 
+const api = document.documentElement.dataset.api;
+const connection = $("#connection");
+let waking;
+let readyUntil = 0;
+function wake() {
+    if (Date.now() < readyUntil) return true;
+    if (waking) return waking;
+    const banner = setTimeout(() => {
+        connection.hidden = false;
+        connection.textContent = "Starting the analysis server. You can explore North Yard and test scenarios now.";
+    }, 1500);
+    waking = fetch(api + "/ready", {cache:"no-store", signal:AbortSignal.timeout(90000)})
+        .then(async response => {
+            if (!response.ok || !(await response.json()).ready) throw new Error();
+            readyUntil = Date.now() + 60000;
+            connection.hidden = true;
+            return true;
+        }).catch(() => {
+            connection.hidden = false;
+            connection.textContent = "Analysis is unavailable. The sample and notes still work. ";
+            const retry = document.createElement("button");
+            retry.textContent = "Retry connection";
+            retry.onclick = () => { connection.hidden = true; wake(); };
+            connection.append(retry);
+            return false;
+        }).finally(() => {
+            clearTimeout(banner);
+            waking = null;
+        });
+    return waking;
+}
+if (api) wake();
+
 async function postCase(path, data, form) {
     const error = form.querySelector(".error");
     error.textContent = "";
     const fields = form.querySelector("fieldset");
     fields.disabled = true;
     form.setAttribute("aria-busy", "true");
+    const progress = document.createElement("p");
+    progress.className = "hint";
+    progress.setAttribute("role", "status");
+    error.before(progress);
     try {
-        const response = await fetch(path, {
+        if (api) {
+            progress.textContent = "Connecting to the analysis server. Startup can take about a minute.";
+            if (!await wake()) throw new Error();
+            if (!dialog.open || !form.isConnected) return;
+        }
+        progress.textContent = path === "/suggest" ? "Checking statements with Adaption Labs…" : "Checking event order…";
+        const response = await fetch(api + path, {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify(data),
-            signal: AbortSignal.timeout(22000)
+            signal: AbortSignal.timeout(90000)
         });
         if (!dialog.open || !form.isConnected) return;
-        const result = response.headers.get("content-type")?.includes("application/json")
-            ? await response.json() : {};
+        if (!response.headers.get("content-type")?.includes("application/json")) throw new Error();
+        const result = await response.json();
         if (!dialog.open || !form.isConnected) return;
-        if (response.ok) return result;
+        if (response.ok) {
+            if (path === "/suggest" ? !result?.pairs || Array.isArray(result.pairs) ||
+                typeof result.pairs !== "object" || entries(result.pairs).some(([id, pair]) =>
+                    !Object.hasOwn(data,id) || !Array.isArray(pair) || pair.length !== 2 ||
+                    pair.some(name => typeof name !== "string" || !name.trim()))
+                : !result?.review?.pairs || !Array.isArray(result.review.edges) ||
+                    !Array.isArray(result.review.path)) throw new Error();
+            return result;
+        }
         error.textContent = result.error || "Review the event names and try again.";
     } catch {
-        error.textContent = "Could not reach Veritas. Check that the local app is running.";
+        readyUntil = 0;
+        error.textContent = "The server didn’t return a usable response. Please try again.";
     } finally {
+        progress.remove();
         fields.disabled = false;
         form.removeAttribute("aria-busy");
     }
@@ -45,7 +98,7 @@ function draft(isNew, pending) {
               <label>Statements<select id="size">${[2,3,4,5].map(n =>
                   `<option ${size === n ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>` :
               "<p>Edits create a draft. You can restore the original case.</p>"}
-            <p class="hint">Use fictional data only. Write one event order per statement, such as “The train stopped before the doors opened.”</p>
+            <p class="hint">Use fictional data only. Write one event order per statement, such as “The train stopped before the doors opened.” Dates are optional. Veritas checks order only, not location or clock-time conflicts.</p>
             ${statements}
             <p class="hint">Analyze sends these statements to Adaption Labs. Manual review sends only approved event names and IDs to the Veritas server.</p>
             <div class="error" role="alert"></div>
@@ -63,8 +116,10 @@ function draft(isNew, pending) {
         });
     };
     const form = $("#draft-form");
+    editing = Boolean(pending && pending !== current);
     form.onsubmit = async event => {
         event.preventDefault();
+        if (form.hasAttribute("aria-busy")) return;
         const fields = [...form.querySelectorAll("textarea:enabled")];
         const sources = Object.fromEntries(fields.map((field, i) => ["S"+(i+1), field.value]));
         const name = isNew ? $("#name").value.trim() : starting.name;
@@ -80,7 +135,8 @@ function draft(isNew, pending) {
             button.innerHTML = icon("spark") + "Analyze with AI";
             if (!dialog.open || !form.isConnected) return;
             if (!result) {
-                form.querySelector(".error").textContent += " Your draft is intact. Choose Review manually.";
+                button.textContent = "Retry AI analysis";
+                form.querySelector(".error").textContent += " Your draft is intact. Retry or choose Review manually.";
                 return;
             }
             draftCase.mode = "AI-assisted review";
@@ -120,10 +176,16 @@ function review(item, proposals = item.drafts || item.results.review.pairs, isNe
            <button id="apply" class="primary" type="submit">Apply review</button>
            <button id="back" type="button">Edit statements</button>
         </div></fieldset></form>`);
-    $("#back").onclick = () => draft(isNew, item);
+    editing = item !== current;
+    let changedClaims = false;
     const form = $("#claims-form");
+    form.oninput = () => { changedClaims = true; };
+    $("#back").onclick = () => {
+        if (!changedClaims || discardEdits()) draft(isNew, item);
+    };
     form.onsubmit = async event => {
         event.preventDefault();
+        if (form.hasAttribute("aria-busy")) return;
         const pairs = {};
         const drafts = {};
         const known = new Map();
@@ -147,7 +209,10 @@ function review(item, proposals = item.drafts || item.results.review.pairs, isNe
             return;
         }
         const results = await postCase("/review", pairs, form);
-        if (!results) return;
+        if (!results) {
+            form.querySelector("#apply").textContent = "Retry review";
+            return;
+        }
         const {sources, name, demo} = item;
         const mode = item.mode === "Reviewed sample" ? "Manual review" : item.mode;
         const updated = {name, sources, demo, mode, results, drafts};
@@ -166,7 +231,7 @@ function note() {
         <div class="buttons"><button id="save-note" class="primary">Save to case</button>
         <button id="copy">${icon("copy")}Copy</button>
         <button id="download">${icon("download")}Download</button></div>
-        <p class="hint" role="status" id="note-status">Saved notes last for this review session. Download a copy to keep it.</p>`);
+        <p class="hint" role="status" id="note-status">Saving keeps this note in memory until you reload or replace the case. Download a copy to keep it.</p>`);
     $("#decision").value = decision();
     $("#reason").value = current.reason || "";
     const memo = $("#memo");
@@ -193,6 +258,7 @@ function note() {
         current.decision = $("#decision").value;
         current.reason = $("#reason").value;
         dialog.close();
+        $("#saved").textContent = "Note saved for this review. Download it before reloading.";
     };
     $("#copy").onclick = async () => {
         try {

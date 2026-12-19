@@ -15,8 +15,8 @@ SOURCES = {
     "S3": "The lights went out before the yard bell rang.",
 }
 SAMPLE = {"S1": ("Bell", "Van"), "S2": ("Van", "Blackout"), "S3": ("Blackout", "Bell")}
-
-
+DEMO = dict(sources=SOURCES, results=analyze(SAMPLE))
+PAGES = "https://noler17.github.io"
 
 app = Flask(__name__)
 hosts = ["localhost", "127.0.0.1"]
@@ -30,7 +30,26 @@ IDS = {f"S{i}" for i in range(1, 6)}
 
 @app.get("/")
 def index():
-    return render_template("index.html", sample=dict(sources=SOURCES, results=analyze(SAMPLE)))
+    return render_template("index.html", sample=DEMO)
+
+
+@app.get("/ready")
+def ready():
+    return {"ready": True}
+
+
+@app.after_request
+def allow_demo(response):
+    if os.getenv("RENDER") and request.path in {"/ready", "/review", "/suggest"}:
+        response.vary.add("Origin")
+        if request.headers.get("Origin") == PAGES:
+            response.headers.update({
+                "Access-Control-Allow-Origin": PAGES,
+                "Access-Control-Allow-Methods": "GET, POST",
+                "Access-Control-Allow-Headers": "Content-Type",
+                "Access-Control-Max-Age": "600",
+            })
+    return response
 
 
 @app.post("/review")

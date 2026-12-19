@@ -194,3 +194,20 @@ fieldset:disabled{opacity:.65}
  @keyframes enter{from{opacity:.35;transform:translateY(4px)}}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.node strong{display:block;overflow-wrap:normal}
+.drawing .node{gap:8px;padding-inline:7px}
+.drawing .node strong{white-space:nowrap;font-size:clamp(16px,3.3cqw,21px)}
+.drawing .node>div{min-width:0}
+.network{overflow:auto;min-width:0;max-height:640px}
+.routes{position:relative;margin:auto;padding:18px 14px;display:grid;gap:60px}
+.routes .lines{position:absolute;inset:0;pointer-events:none}
+.routes .node{min-height:96px;height:auto}
+.routes .node strong{overflow-wrap:anywhere;font-size:18px}
+.routes .edge{white-space:normal;max-width:60px;padding:4px 6px}
+.routes .multi{font-size:12px;line-height:1.15}
+.path,.compare{white-space:pre-line}
+.pair.cyclic{color:var(--red)}
+#aliases:empty{display:none}
+#aliases p,.advice{padding:12px;background:#fff1da;color:#673c08;border-radius:8px}
+#aliases button{margin:5px}
+@container (max-width:559px){.drawing .node{padding:4px;gap:3px}.drawing .node strong{font-size:16px}}

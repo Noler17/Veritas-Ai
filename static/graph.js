@@ -34,15 +34,53 @@ function node(name, demo) {
         ["Bell 2", ["bell", "Second ring"]], ["Van", ["van", "Blue van leaves"]],
         ["Blackout", ["dark", "Lights go out"]]
     ]).get(name);
-    const [symbol, caption] = info || ["event", ""];
+    const symbolFor = /bell|alarm|siren/i.test(name) ? "bell" :
+        /van|truck|vehicle|car\b|train/i.test(name) ? "van" :
+        /blackout|power|light/i.test(name) ? "dark" :
+        /collision|crash|shot|iceberg|police/i.test(name) ? "alert" :
+        /phone|call|signal|report/i.test(name) ? "note" : "event";
+    const [symbol, caption] = info || [symbolFor, ""];
     return `<div class="node"><span class="tile ${symbol}">${icon(symbol)}</span>
         <div><strong>${esc(name)}</strong>${caption ? `<small>${caption}</small>` : ""}</div></div>`;
 }
 
 function badge(edge) {
-    const label = `${edge.ids.join(", ")} · ${edge.start} before ${edge.end}`;
-    return `<button class="edge ${edge.conflict ? "red" : ""} ${edge.ids.length > 1 ? "multi" : ""}" data-ids="${edge.ids.join(" ")}"
-        title="${esc(label)}" aria-label="Inspect ${esc(label)}">${edge.ids.join(" ")}</button>`;
+    const label = `${edge.conflict?"Order conflict · ":""}${edge.ids.join(", ")} · ${edge.start} before ${edge.end}`;
+    return `<button class="edge ${edge.conflict ? "red" : ""} ${edge.ids.length > 1 ? "multi" : ""}" data-ids="${esc(edge.ids.join(" "))}"
+        title="${esc(label)}" aria-label="Inspect ${esc(label)}">${esc(edge.ids.join(" "))}</button>`;
+}
+
+// Draw each event once. Arrows with overlapping vertical spans get separate lanes.
+function branches(canvas, edges, demo) {
+    const names = [...new Set(edges.flatMap(e=>[e.start,e.end]))];
+    const lanes = [];
+    const paths = edges.map(edge=>{
+        const i=names.indexOf(edge.start), j=names.indexOf(edge.end);
+        const lo=Math.min(i,j), hi=Math.max(i,j);
+        let lane=lanes.findIndex(spans=>spans.every(([a,b])=>hi<a || lo>b));
+        if(lane<0) lane=lanes.push([])-1;
+        lanes[lane].push([lo,hi]);
+        return {edge,i,j,lane};
+    });
+    const width=Math.max(142,Math.min(310,canvas.clientWidth-70-lanes.length*72));
+    canvas.innerHTML = '<div class="network" tabindex="0" aria-label="Event graph. Scroll for more connections."><div class="routes">'+
+        names.map(name=>node(name,demo)).join("")+'</div></div>';
+    const root=canvas.querySelector(".routes");
+    root.style.width=(width+76+lanes.length*72)+"px";
+    root.style.setProperty("--w",width+"px");
+    const nodes=[...root.children];
+    const center=i=>nodes[i].offsetTop+nodes[i].offsetHeight/2;
+    const ports=names.map((_,i)=>paths.filter(p=>p.i===i||p.j===i));
+    const y=(i,p)=>center(i)+(ports[i].indexOf(p)-(ports[i].length-1)/2)*8;
+    let lines="",buttons="";
+    for(const p of paths){
+        const {edge,i,j,lane}=p;
+        const x=width+14, bend=x+56+72*lane, a=y(i,p), b=y(j,p);
+        const color=edge.conflict?"#c84539":"#177564";
+        lines+='<path fill="none" stroke="'+color+'" stroke-width="2.5" d="M'+x+' '+a+' H'+bend+' V'+b+' H'+(x+4)+' l10 -6 m-10 6 l10 6"/>';
+        buttons+='<div class="position" style="left:'+bend+'px;top:'+((a+b)/2)+'px">'+badge(edge)+'</div>';
+    }
+    root.insertAdjacentHTML("beforeend",'<svg class="lines" width="100%" height="100%" aria-hidden="true">'+lines+'</svg>'+buttons);
 }
 
 function drawGraph(result, demo) {
@@ -51,11 +89,9 @@ function drawGraph(result, demo) {
     const names = conflict ? path.slice(0,-1) : path;
     const chain = names.length >= 2 && names.length <= 4 && edges.length === path.length-1 &&
         path.slice(1).every((end,i) => edges.some(e => e.start === path[i] && e.end === end));
-    // Keep long names and branching constraints readable as individual linked pairs.
-    if (!chain || names.some(n => n.length > 10) || edges.some(e => e.ids.length > 2)) {
-        canvas.innerHTML = edges.length ? edges.map(e => `<div class="relation">
-            ${node(e.start,demo)}<div>${badge(e)}${icon("arrow")}</div>${node(e.end,demo)}</div>`).join("")
-            : `<div class="empty">${icon("graph")}<p>Approve an event pair to see its order.</p>
+    if (!edges.length || !chain || names.some(n => n.length>10) || edges.some(e=>e.ids.length>2)) {
+        if (edges.length) return branches(canvas,edges,demo);
+        canvas.innerHTML = `<div class="empty">${icon("graph")}<p>Approve an event pair to see its order.</p>
             <button data-act="review">Review claims</button></div>`;
         return;
     }
@@ -76,6 +112,8 @@ function drawGraph(result, demo) {
     canvas.innerHTML = `<div class="drawing ${names.length === 4 ? "four" : ""}" style="--w:${w}px;--h:${h}px">
         <svg class="lines" width="100%" height="100%" aria-hidden="true"></svg>
         ${points.map(([a,b],i) => `<div class="position" style="left:${a}px;top:${b}px">${node(names[i],demo)}</div>`).join("")}</div>`;
+    if ([...canvas.querySelectorAll(".node strong")].some(el=>el.offsetHeight>32 || el.scrollWidth>el.clientWidth))
+        return branches(canvas,edges,demo);
     const svg = canvas.querySelector(".lines");
     const color = conflict ? "#c84539" : "#177564";
     svg.innerHTML = `<defs><marker id="tip" markerWidth="10" markerHeight="10" refX="8" refY="5"

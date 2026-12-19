@@ -38,7 +38,12 @@ async function check(browser, width, height) {
     assert.match(await find("dialog q").innerText(), /lights went out before the yard bell rang/);
     await press('dialog [data-scenario="later:S3"]');
     await path("Bell 1 → Van → Blackout → Bell 2");
-    assert.ok(await find("#note").isDisabled());
+    await press("#note");
+    assert.match(await find("#memo").inputValue(), /HYPOTHETICAL/);
+    await press("#save-note");
+    page.once("dialog", prompt => prompt.accept());
+    await page.reload();
+    await path("Bell 1 → Van → Blackout → Bell 2");
     await press("#comparison button");
     await path(loop);
     await press("#note");
@@ -76,6 +81,7 @@ async function check(browser, width, height) {
     await find("#claims-form, .error:not(:empty)").waitFor();
     assert.equal(requests, 0, "Pressing Enter on the case name must stay local");
     await press("#back");
+    page.once("dialog", prompt => prompt.accept());
     await press("#analyze");
     await find(".error:not(:empty)").waitFor();
     assert.match(await find("#analyze").innerText(), /Retry/);

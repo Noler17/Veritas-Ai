@@ -52,12 +52,14 @@ Open [North Yard](http://127.0.0.1:5070/). If the port is busy, run `.venv\Scrip
 
 ## Review your own example
 
-1. Choose **New case** and supply two to five fictional English statements, up to 400 characters each. Write one strict ordering per statement.
+1. Choose **New case** and supply two to eight fictional English statements, up to 400 characters each. Write one strict ordering per statement. Event names can have up to 100 characters.
 2. Choose **Review manually** or explicitly **Analyze with AI**. Check the earlier and later events against each quote. Use matching names for the same occurrence. Select **Include** for each approved claim and **Apply review**.
-3. Click a source to exclude it temporarily or split a shared event. Restore before making a decision. A partial result covers only the included rows.
+3. Click a source to exclude it temporarily or split a shared event. Save a separate **Scenario note** to keep the hypothesis distinct from the original review. A partial result covers only the included rows.
 4. To test an amendment in North Yard, use **Edit & analyze** and change S3 to “The lights went out after the yard bell rang.” Choose manual review, enter Bell then Blackout for S3, include it and apply. **Restore original** returns to the initial case.
 
-A tab holds one case in memory. Applying an amendment replaces the previous draft. Export notes before switching cases or reloading. Decisions belong to a specific review. Reanalysis starts a new review.
+Veritas asks before merging similar names. A shared word alone cannot establish event identity. For other aliases, type matching names in the review form. The clock helper suggests a comparison for two simple times such as “The shop closed at 10 pm” and “The robbery happened at 11 pm, before the shop closed.” Check the day and time zone before including the suggestion. It cannot resolve dates, overnight events, locations or complex narratives.
+
+Saving a note stores the case and its notes in this tab’s session storage so you can reload. Download a copy before changing cases, replacing a draft or closing the tab. Reanalysis starts a new review. Use fictional data only.
 
 ## Optional Adaption Labs extraction
 
@@ -89,7 +91,7 @@ Opening the static page starts a readiness check without submitting statements. 
 .venv\Scripts\python -m unittest discover -s tests -p check_orders.py
 ```
 
-- 16 unit and route tests cover the static build, allowed origin, key isolation, hosted request limits, duplicate support, simulated provider errors, invalid inputs, exclusions and splits.
+- 18 unit and route tests cover the static build, allowed origin, key isolation, hosted request limits, duplicate support, simulated provider errors, invalid inputs, exclusions, splits, overlapping loops and unrelated events.
 - Six synthetic cases with manually supplied pairs produced 3/3 expected conflicts, 0/2 false alerts and 1/1 incomplete coverage flags. The ambiguous source was withheld by the test author. North Yard was excluded from these counts.
 - The independent check enumerated 1,585 directed edge sets on four event labels with one to five distinct arrows. All 20,449 reviewed and simulated timelines agreed with exhaustive ordering checks.
 
@@ -101,10 +103,11 @@ With the app running, use Node.js and Playwright in a second PowerShell window. 
 npm install --prefix "$env:TEMP\veritas-tests" playwright@1.62.1
 $env:NODE_PATH = "$env:TEMP\veritas-tests\node_modules"
 node tests/check_browser.cjs 5070 chrome msedge
+node tests/check_audit.cjs http://127.0.0.1:5070/
 python build_site.py
 node tests/check_pages.cjs
 ```
 
 The test opens isolated browser profiles at widths of 320, 390, 768 and 1366 pixels. It checks the graph, split and restore, note download, partial review and manual entry. It intercepts extraction requests locally and checks that pressing Enter in the case name keeps statements on the device.
 
-Flask serves the interface and processes approved pairs locally. NetworkX retains every supporting ID per edge, finds one cycle or returns one valid topological order. Disconnected events may have several valid orders. The display uses individual linked pairs for branching or longer graphs. One temporary change can be active at a time.
+Flask processes approved pairs. NetworkX retains every supporting ID and identifies every simple directed cycle in each bounded graph. When the order is underdetermined, the app shows the stated relationships separately. Larger graphs use scrollable connections. One temporary change can be active at a time.

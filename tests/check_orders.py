@@ -24,6 +24,12 @@ class CheckOrders(unittest.TestCase):
                     names = {event for pair in relations for event in pair}
                     possible = any(valid_order(order, relations) for order in permutations(names))
                     self.assertEqual(state["conflict"], not possible, (edges, scenario))
+                    for edge in state["edges"]:
+                        # An arrow is cyclic exactly when its destination can reach its source.
+                        reachable = {edge["end"]}
+                        for _ in names:
+                            reachable.update(b for a,b in relations if a in reachable)
+                        self.assertEqual(edge["conflict"], edge["start"] in reachable)
                     path = state["path"]
                     if possible:
                         self.assertCountEqual(path, names)

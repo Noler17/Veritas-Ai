@@ -16,9 +16,20 @@ def inspect_order(pairs):
 
 def describe(pairs):
     graph, cycle, order = inspect_order(pairs)
-    path = [cycle[0][0], *(end for _, end in cycle)] if cycle else order
-    return dict(pairs=pairs, path=path, conflict=bool(cycle), edges=[
-        dict(start=a, end=b, ids=ids, conflict=(a, b) in cycle)
+    # Bounded by the eight approved pairs allowed per review.
+    loops = []
+    if cycle:
+        rank = {name: i for i, name in enumerate(graph)}
+        for nodes in nx.simple_cycles(graph):
+            first = min(range(len(nodes)), key=lambda i: rank[nodes[i]])
+            loops.append(nodes[first:] + nodes[:first+1])
+        loops.sort(key=lambda loop: list(map(rank.get, loop)))
+    involved = {edge for loop in loops for edge in zip(loop, loop[1:])}
+    path = loops[0] if loops else order
+    # A topological sort can arbitrarily interleave unrelated events.
+    partial_order = any(not graph.has_edge(a, b) for a, b in zip(order, order[1:]))
+    return dict(pairs=pairs, path=path, loops=loops, partialOrder=partial_order, conflict=bool(cycle), edges=[
+        dict(start=a, end=b, ids=ids, conflict=(a,b) in involved)
         for a, b, ids in graph.edges(data="sources")
     ])
 

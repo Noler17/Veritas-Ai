@@ -3,6 +3,22 @@ from itertools import combinations
 from timeline import inspect_order
 
 class TimelineTests(unittest.TestCase):
+    def test_all_loops_including_shared_edges(self):
+        from timeline import analyze
+        result = analyze(dict(S1=["Alarm","Police"], S2=["Police","Alarm"],
+                              S3=["Car","Shots"], S4=["Shots","Car"],
+                              S5=["Alarm","Call"], S6=["Call","Police"],
+                              S7=["Car","Exit"]))
+        self.assertEqual(len(result["review"]["loops"]), 3)
+        self.assertEqual([e["ids"] for e in result["review"]["edges"] if not e["conflict"]], [["S7"]])
+        self.assertEqual(result["exclude:S2"]["loops"], [["Car","Shots","Car"]])
+
+    def test_parallel_events(self):
+        from timeline import describe
+        self.assertTrue(describe(dict(S1=["A","B"], S2=["C","D"]))["partialOrder"])
+        self.assertTrue(describe(dict(S1=["A","B"], S2=["A","C"]))["partialOrder"])
+        self.assertFalse(describe(dict(S1=["A","B"], S2=["B","C"]))["partialOrder"])
+
     def test_collective_conflict(self):
         pairs = {"S1": ("Bell", "Van"), "S2": ("Van", "Blackout"), "S3": ("Blackout", "Bell")}
         for subset in combinations(pairs.items(), 2):
@@ -109,13 +125,17 @@ class AppTests(unittest.TestCase):
         self.assertEqual(self.client.get("/").status_code, 200)
         result = self.client.post("/review", json={"S1": ["A", "B"], "S2": ["B", "A"]})
         self.assertTrue(result.json["review"]["conflict"])
-        for data in ({"S6": ["A", "B"]}, {"S1": "AB"}, {"S2": ["a", "A"]}, [], {"S1": [3, "a"]}):
+        for data in ({"S9": ["A", "B"]}, {"S1": "AB"}, {"S2": ["a", "A"]}, [], {"S1": [3, "a"]}):
             self.assertEqual(self.client.post("/review", json=data).status_code, 400)
         post.assert_not_called()
 
     @patch.dict(os.environ, ADAPTION_API_KEY="", ADAPTION_MODEL="")
     @patch("extract.requests.post")
     def test_invalid_input_and_missing_key(self, post):
+        response = self.client.post("/suggest", json={"S1":"A, then B, then C", "S2":"A before C"})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("S1", response.json["error"])
+        self.assertEqual(self.client.post("/review", json={"S8":["a"*100,"b"]}).status_code, 200)
         for data in ({"S1": "A"}, {"S1": "A", "S2": " "}, {"S1": "x"*401, "S2": "B"},
                      {"S1": "A", "S9": "B"}, {"S1": [], "S2": "B"}):
             self.assertEqual(self.client.post("/suggest", json=data).status_code, 400)
@@ -194,6 +214,9 @@ class DeploymentTests(unittest.TestCase):
             client = app.app.test_client()
             for _ in range(12):
                 self.assertEqual(client.post("/suggest", json={"S1":"A","S2":"B"}).status_code, 502)
-            self.assertEqual(client.post("/suggest", json={"S1":"A","S2":"B"}).status_code, 429)
+            limited = client.post("/suggest", json={"S1":"A","S2":"B"})
+            self.assertEqual(limited.status_code, 429)
+            self.assertEqual(int(limited.headers["Retry-After"]), limited.json["retryAfter"])
+            self.assertTrue(0 < limited.json["retryAfter"] <= 3600)
             self.assertEqual(post.call_count, 12)
             self.assertEqual(client.post("/review", json={"S1":["A","B"]}).status_code, 200)
